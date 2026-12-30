@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HeartLink</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=Fraunces:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF8EC;--ink:#1A1A1A;--card:#fff;--head:#14285A;--btn:#14285A;--red:#C8324A}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0E1429;--ink:#FFF8EC;--card:#1B2443;--head:#FFF8EC;--btn:#3B5AA8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'DM Sans',sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem 1rem 6rem}h1,h2{font-family:Fraunces,serif;color:var(--head);margin:.4rem 0}a{color:var(--head)}
+button,input,select,textarea{font:inherit;border-radius:.8rem;padding:.65rem .8rem}button{border:0;background:var(--btn);color:#fff;margin:.2rem}
+input,select,textarea{width:100%;border:1px solid #8886;background:var(--card);color:var(--ink);margin:.2rem 0 .6rem}input[type=checkbox]{width:auto}
+.red{background:var(--red)}.box{background:var(--card);border-radius:1.2rem;padding:1rem;margin:.75rem 0;overflow-wrap:anywhere;white-space:pre-line;animation:in .4s}
+img{width:100%;max-height:28rem;object-fit:cover;border-radius:1rem}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--card);padding:.3rem .3rem calc(.3rem + env(safe-area-inset-bottom))}nav button{flex:1;max-width:6rem;padding:.6rem 0;font-size:.8rem;margin:.1rem}
+#msg{position:sticky;top:0;z-index:2}@keyframes in{from{opacity:0;transform:translateY(1rem)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+body{background:radial-gradient(40rem 25rem at 100% 0,#C8324A22,transparent),radial-gradient(35rem 25rem at 0 30%,#3B5AA822,transparent),var(--bg);min-height:100vh}
+h1{font-size:2rem;text-align:center;letter-spacing:-.03em}footer{text-align:center;font-size:.85rem;opacity:.75;margin-top:2rem}
+button{font-weight:700;border-radius:2rem;padding:.75rem 1.3rem;box-shadow:0 .5rem 1.2rem #14285a33;transition:transform .15s,filter .15s;cursor:pointer}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.95)}
+.red{background:linear-gradient(135deg,#E0526A,#A91F39)}
+input,select,textarea{padding:.85rem 1rem;border-color:#14285a2e}:focus-visible{outline:3px solid #C8324A;outline-offset:2px}
+.box{border:1px solid #8882;box-shadow:0 1rem 2.5rem #14285a1f;border-radius:1.6rem;padding:1.2rem}
+img{aspect-ratio:4/5;margin-bottom:.6rem}
+.hero{background:linear-gradient(145deg,#14285A,#3B5AA8 55%,#C8324A);color:#FFF8EC;border-radius:2rem;padding:3rem 1.5rem;text-align:center;margin-bottom:1rem;animation:in .6s}
+.hero h2{color:#FFF8EC;font-size:2.3rem;line-height:1.05}.hero span{display:block;font-size:3.5rem;animation:beat 1.8s infinite}
+@keyframes beat{15%{transform:scale(1.18)}30%{transform:scale(1)}}
+nav{left:.7rem;right:.7rem;bottom:calc(.7rem + env(safe-area-inset-bottom));border-radius:2rem;padding:.3rem;box-shadow:0 .5rem 2rem #0004;max-width:30rem;margin:auto}
+nav button{box-shadow:none;padding:.6rem 0}nav button:not(.red){background:none;color:var(--ink)}
+</style></head><body><main><h1>💞 HeartLink</h1><div id="msg" role="status"></div><div id="v">Loading…</div><footer>Need help? <a href="https://wa.me/2347075747428">WhatsApp support</a> · <a href="mailto:georgeoshokhenaya@gmail.com">Email</a></footer></main><nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const db=supabase.createClient('https://rlydlutlksvnixhnvzdd.supabase.co','sb_publishable_ajZlFl0n2DBvWl9VXidlrg_I1c_yeaL');
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let uid=null,me=null,admin=false,tab='Home',chat=null,timer,turn=0;
+const say=t=>{$('msg').innerHTML=t?`<div class="box">${esc(t)}</div>`:''};
+const ok=r=>{if(r.error){say(r.error.message);throw r.error}return r.data};
+const opt=a=>a.map(x=>`<option>${x}</option>`).join('');
+const kinds=['Serious relationship','Friends with benefits','Hookup'];
+async function pic(p){if(!p.photo_path)return'';const r=await db.storage.from('photos').createSignedUrl(p.photo_path,3600);return r.data?`<img src="${r.data.signedUrl}" alt="Photo of ${esc(p.first_name)}">`:''}
+async function load(){const s=(await db.auth.getSession()).data.session;uid=s?.user.id||null;me=null;admin=false;
+if(uid){me=ok(await db.from('profiles').select('*').eq('id',uid).maybeSingle());admin=(await db.rpc('is_admin')).data===true}draw()}
+function go(t){tab=t;chat=null;say('');draw()}
+async function draw(){clearInterval(timer);const n=++turn;
+const tabs=!uid?['Home','Learn']:['Home','Discover','Matches','Learn'].concat(admin?['Admin']:[]);
+$('nav').innerHTML=tabs.map(t=>`<button class="${t==tab?'red':''}" onclick="go('${t}')">${t}</button>`).join('');
+let h='';
+if(tab=='Learn')h=ok(await db.from('posts').select('*').order('id',{ascending:false})).map(p=>`<div class="box"><h2>${esc(p.title)}</h2>${esc(p.body)}</div>`).join('')||'No posts yet.';
+else if(!uid)h=`<div class="hero"><span>💞</span><h2>Meet someone who wants what you want</h2>Nigeria · Ghana · UK<br>Adults 18+ only</div><div class="box"><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (8 or more characters)"><button onclick="login()">Sign in</button><button class="red" onclick="signup()">Create account</button><br><a href="#" onclick="forgot();return false">Forgot password?</a></div>`;
+else if(tab=='Home'&&!me)h=`<h2>Your profile</h2><input id="fn" placeholder="First name"><label>Date of birth<input id="bd" type="date"></label><label>I am a<select id="gd">${opt(['Man','Woman'])}</select></label><label>Country<select id="co">${opt(['Nigeria','Ghana','UK'])}</select></label><input id="ci" placeholder="City"><label>Looking for<select id="lf">${opt(kinds)}</select></label><textarea id="bio" placeholder="About you"></textarea><label><input type="checkbox" id="cs"> I am 18+, and I agree to HeartLink storing my details and photo and showing my profile, including what I’m looking for, to other members.</label><button onclick="create()">Save profile</button><button onclick="out()">Sign out</button>`;
+else if(tab=='Home')h=`<div class="box">${await pic(me)}<h2>${esc(me.first_name)}, ${me.age}</h2>Status: ${me.status}</div><label>Change photo<input type="file" id="ph" accept="image/*"></label><input id="ci" value="${esc(me.city)}"><select id="lf">${kinds.map(k=>`<option ${k==me.looking_for?'selected':''}>${k}</option>`).join('')}</select><textarea id="bio">${esc(me.bio)}</textarea><button onclick="save()">Save (goes for review)</button><button onclick="out()">Sign out</button><button class="red" onclick="remove(uid)">Delete my account</button>`;
+else if(!me)h='Create your profile on Home first.';
+else if(tab=='Discover'){const seen=ok(await db.from('likes').select('to_id')).map(x=>x.to_id);
+const p=ok(await db.from('profiles').select('*').eq('status','approved').neq('gender',me.gender).eq('looking_for',me.looking_for)).find(p=>p.id!=uid&&!seen.includes(p.id));
+h=me.status!='approved'?'Your profile is waiting for approval.':p?`<div class="box">${await pic(p)}<h2>${esc(p.first_name)}, ${p.age}</h2>${esc(p.city)}, ${p.country}\n${esc(p.bio)}</div><button onclick="like('${p.id}',false)">Pass</button><button class="red" onclick="like('${p.id}',true)">Like</button><button onclick="block('${p.id}')">Block and report</button>`:'No new profiles yet. Check back soon.'}
+else if(tab=='Matches'&&chat){h=`<button onclick="go('Matches')">Back</button><button onclick="block('${chat.other}')">Block and report</button><div id="log"></div><input id="tx" placeholder="Message"><button onclick="send()">Send</button>`}
+else if(tab=='Matches'){const ms=ok(await db.from('matches').select('*').or(`a.eq.${uid},b.eq.${uid}`));
+for(const m of ms){const o=m.a==uid?m.b:m.a,p=ok(await db.from('profiles').select('*').eq('id',o).maybeSingle());if(p)h+=`<div class="box">${await pic(p)}<h2>${esc(p.first_name)}</h2><button onclick="chat={id:${m.id},other:'${o}'};draw()">Chat</button></div>`}h=h||'No matches yet.'}
+else if(tab=='Admin'){const ps=ok(await db.from('profiles').select('*').order('created_at',{ascending:false})),ms=ok(await db.from('matches').select('*').order('id',{ascending:false})),bs=ok(await db.from('blocks').select('*')),nm=i=>esc(ps.find(p=>p.id==i)?.first_name);
+h=`<div class="box">Members: ${ps.length}\nMatches: ${ms.length}\n${ms.slice(0,20).map(m=>nm(m.a)+' ♥ '+nm(m.b)).join('\n')}</div><div class="box"><b>Reports</b>\n${bs.map(b=>nm(b.blocker)+' reported '+nm(b.blocked)+': '+esc(b.reason)).join('\n')}</div><div class="box"><input id="pt" placeholder="Post title"><textarea id="pb" rows="5" placeholder="Post text"></textarea><button onclick="publish()">Publish post</button></div>`;
+for(const p of ps)h+=`<div class="box">${await pic(p)}<b>${esc(p.first_name)}, ${p.age}</b> · ${p.gender} · ${p.looking_for} · ${p.status}\n${esc(p.city)}: ${esc(p.bio)}\n<button onclick="mark('${p.id}','approved')">Approve</button><button onclick="mark('${p.id}','rejected')">Reject</button><button onclick="mark('${p.id}','hidden')">Hide</button><button class="red" onclick="remove('${p.id}')">Delete</button></div>`}
+if(n!=turn)return;$('v').innerHTML=h;if(chat&&tab=='Matches'){msgs();timer=setInterval(msgs,5000)}}
+async function msgs(){const c=chat;if(!c)return;const r=ok(await db.from('messages').select('*').eq('match_id',c.id).order('id'));if($('log'))$('log').innerHTML=r.map(m=>`<div class="box">${m.sender==uid?'You':'Them'}: ${esc(m.body)}</div>`).join('')}
+async function send(){const body=$('tx').value.trim();if(!body)return;ok(await db.from('messages').insert({match_id:chat.id,sender:uid,body}));$('tx').value='';msgs()}
+async function login(){ok(await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value}));say('');load()}
+async function signup(){if($('pw').value.length<8)return say('Use at least 8 characters.');ok(await db.auth.signUp({email:$('em').value,password:$('pw').value,options:{emailRedirectTo:location.origin}}));say('Check your email to confirm, then sign in.')}
+async function out(){await db.auth.signOut();go('Home');load()}
+async function create(){ok(await db.rpc('create_profile',{p_name:$('fn').value.trim(),p_birth:$('bd').value||null,p_gender:$('gd').value,p_country:$('co').value,p_city:$('ci').value.trim(),p_looking:$('lf').value,p_bio:$('bio').value,p_consent:$('cs').checked}));say('Saved. Now add your photo.');load()}
+async function shrink(f){const b=await createImageBitmap(f),k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
+async function save(){const f=$('ph').files[0],old=me.photo_path,v={p_city:$('ci').value,p_looking:$('lf').value,p_bio:$('bio').value,p_photo:old};say('Saving…');
+if(f){v.p_photo=uid+'/'+Date.now()+'.jpg';ok(await db.storage.from('photos').upload(v.p_photo,await shrink(f),{contentType:'image/jpeg'}))}
+ok(await db.rpc('update_profile',v));if(f&&old)await db.storage.from('photos').remove([old]);say('Saved. Waiting for approval.');load()}
+async function like(to_id,liked){ok(await db.from('likes').insert({from_id:uid,to_id,liked}));say('');draw()}
+async function block(blocked){const reason=prompt('Why are you blocking this person?');if(reason===null)return;ok(await db.from('blocks').insert({blocker:uid,blocked,reason}));go('Discover')}
+async function mark(u,s){ok(await db.rpc('admin_set_status',{p_user:u,p_status:s}));draw()}
+async function remove(u){if(!confirm('Delete this account for good?'))return;const l=ok(await db.storage.from('photos').list(u));if(l.length)ok(await db.storage.from('photos').remove(l.map(f=>u+'/'+f.name)));ok(await db.rpc('delete_account',{p_user:u}));if(u==uid)out();else draw()}
+async function publish(){const title=$('pt').value.trim(),body=$('pb').value.trim();if(!title||!body)return;ok(await db.from('posts').insert({title,body}));say('Published.');draw()}
+async function forgot(){if(!$('em').value)return say('Type your email first.');ok(await db.auth.resetPasswordForEmail($('em').value,{redirectTo:location.origin}));say('Check your email for the reset link.')}
+db.auth.onAuthStateChange(e=>{if(e=='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Type a new password (8 or more characters)');if(p)ok(await db.auth.updateUser({password:p}));if(p)say('Password changed.')},0)});
+load();
+</script></body></html>
